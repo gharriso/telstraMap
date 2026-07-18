@@ -44,7 +44,7 @@ if check:
 
         results = []
         errors = []
-        with st.spinner("Checking modeled coverage and terrain line of sight..."):
+        with st.spinner("Checking modeled coverage, terrain line of sight, and nearby high ground..."):
             for label, raw in points:
                 coords = parse_coordinates(raw)
                 if coords is None:
@@ -98,6 +98,23 @@ for label, assessment in results:
     if assessment["note"]:
         st.caption(assessment["note"])
 
+    escape = assessment.get("escape")
+    if verdict == "blocked":
+        if escape:
+            st.info(
+                f"{label}: try climbing ~{escape['distance_m']}m {escape['direction']} "
+                f"(~{escape['elevation_gain_m']:.0f}m higher, {escape['lat']:.5f}, "
+                f"{escape['lon']:.5f}) — that spot has clear line of sight to a Telstra "
+                f"tower {escape['tower_distance_km']:.1f}km away. This only checks "
+                "terrain, not whether there's a safe route there."
+            )
+        else:
+            st.caption(
+                f"{label}: searched up to 1km of nearby high ground without finding "
+                "clear line of sight to a tower — you may need to go further, or in "
+                "a different direction than checked."
+            )
+
 if results:
     center = results[0][1]["lat"], results[0][1]["lon"]
     m = folium.Map(location=center, zoom_start=11)
@@ -109,6 +126,19 @@ if results:
             tooltip=f"{label}: {assessment['verdict']}",
             icon=folium.Icon(color=marker_color[assessment["verdict"]]),
         ).add_to(m)
+        escape = assessment.get("escape")
+        if escape:
+            folium.Marker(
+                location=(escape["lat"], escape["lon"]),
+                tooltip=f"{label}: suggested high ground, {escape['distance_m']}m "
+                f"{escape['direction']}, +{escape['elevation_gain_m']:.0f}m",
+                icon=folium.Icon(color="blue", icon="arrow-up"),
+            ).add_to(m)
+            folium.PolyLine(
+                locations=[(lat, lon), (escape["lat"], escape["lon"])],
+                color="blue",
+                dash_array="5",
+            ).add_to(m)
         for t in assessment["towers_checked"]:
             if t["visible"] is True:
                 tower_color = "green"

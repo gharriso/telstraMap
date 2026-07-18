@@ -27,10 +27,18 @@ A verdict of "no coverage" is reliable (the polygon is generous, so a miss
 there is a strong negative). A verdict of "likely" means the polygon says yes
 *and* a nearby tower has clear line of sight. A verdict of "blocked" means the
 polygon says yes but every nearby tower is terrain-shadowed — treat that as a
-probable no. The line-of-sight check is still an approximation (assumed 25m
-tower height, no Fresnel-zone clearance, no foliage/antenna data), so treat
-all of this as a planning aid, not a guarantee — carry a PLB or satellite
-messenger in remote areas.
+probable no.
+
+When a point comes back "blocked", the app also searches a ring of nearby
+high ground (up to 1km out, in 8 directions) for a spot that does clear line
+of sight to a tower, and suggests it (e.g. "climb ~500m N, ~90m higher") with
+a marker on the map. This only checks terrain — it doesn't know whether
+there's a safe or passable route to the suggested spot.
+
+The line-of-sight check is still an approximation (assumed 25m tower height,
+no Fresnel-zone clearance, no foliage/antenna data), so treat all of this as
+a planning aid, not a guarantee — carry a PLB or satellite messenger in
+remote areas.
 
 ## Setup
 
@@ -56,4 +64,5 @@ Opens at `http://localhost:8501`.
 - `coverage.py` — queries the modeled Telstra coverage polygon for a point
 - `towers.py` — looks up nearby Telstra tower sites
 - `terrain.py` — SRTM elevation profile + line-of-sight check between a point and a tower
+- `escape.py` — when blocked, searches nearby high ground for a spot with line of sight
 - `assess.py` — combines the above into a single verdict per point

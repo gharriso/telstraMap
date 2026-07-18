@@ -5,6 +5,7 @@ tends to overstate coverage.
 """
 
 from coverage import has_telstra_coverage
+from escape import find_los_escape
 from terrain import PROFILE_STEPS, fetch_elevations, line_of_sight_clear, profile_locations
 from towers import nearby_telstra_towers
 
@@ -27,6 +28,7 @@ def assess_point(lat: float, lon: float) -> dict:
         "towers_checked": [],
         "verdict": "unknown",
         "note": "",
+        "escape": None,
     }
 
     result["polygon_covered"] = has_telstra_coverage(lat, lon)
@@ -70,4 +72,12 @@ def assess_point(lat: float, lon: float) -> dict:
         result["towers_checked"].append({**t, "visible": visible})
 
     result["verdict"] = "likely" if any_visible else "blocked"
+
+    if result["verdict"] == "blocked":
+        point_elev = elevations[0] if elevations else None
+        try:
+            result["escape"] = find_los_escape(lat, lon, point_elev, towers)
+        except Exception as e:
+            result["note"] = f"Nearby high-ground search failed: {e}"
+
     return result
