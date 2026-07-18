@@ -88,6 +88,15 @@ def parse_coordinates(text: str):
     if host in SHORT_LINK_HOSTS:
         url = _resolve_short_link(url)
 
+    # For /dir/ (directions) URLs, the destination path segment is the
+    # literal point the user selected — it beats the '@lat,lon,zoom'
+    # viewport, which is just a computed center/zoom to fit the whole route
+    # on screen and can land far from either endpoint.
+    if "/dir/" in urlparse(url).path:
+        result = _from_path_segments(url)
+        if result:
+            return result
+
     for pattern in URL_PATTERNS:
         m = pattern.search(url)
         if m:
