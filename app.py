@@ -69,9 +69,15 @@ for error in st.session_state.get("errors", []):
 results = st.session_state.get("results", [])
 for label, lat, lon, covered in results:
     if covered:
-        st.success(f"{label}: Telstra coverage likely present ({lat:.5f}, {lon:.5f})")
+        st.warning(
+            f"{label}: modeled as within Telstra's coverage area "
+            f"({lat:.5f}, {lon:.5f}) — but this model is based on an external "
+            "car antenna, not a handheld phone, and doesn't account for local "
+            "terrain. In valleys, hills or forest, treat this as 'maybe', not "
+            "'yes'."
+        )
     else:
-        st.warning(f"{label}: No known Telstra coverage ({lat:.5f}, {lon:.5f})")
+        st.error(f"{label}: No known Telstra coverage, even under the optimistic model ({lat:.5f}, {lon:.5f})")
 
 if results:
     center = results[0][1], results[0][2]
@@ -87,7 +93,12 @@ if results:
 st.divider()
 st.caption(
     "Coverage data: Australian Government spatial data portal, sourced from "
-    "Telstra's ACCC infrastructure submissions (2022 snapshot). This is a "
-    "modeled estimate of outdoor coverage, not a guarantee — treat it as a "
-    "planning aid, not a substitute for a PLB/satellite messenger in remote areas."
+    "Telstra's ACCC infrastructure submissions (2022 snapshot). By Telstra's "
+    "own documentation, these polygons model predicted coverage for an "
+    "**external antenna** (e.g. a car kit), not a handheld phone, and don't "
+    "account for local terrain shadowing (valleys, hills, dense forest). This "
+    "means 'covered' results skew optimistic and can be wrong on the ground — "
+    "a 'no coverage' result is far more trustworthy than a 'covered' one. "
+    "Treat this as a planning aid only, not a substitute for a PLB/satellite "
+    "messenger in remote areas."
 )
