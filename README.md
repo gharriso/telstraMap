@@ -11,14 +11,26 @@ at the trailhead.
 2. In Google Maps, tap **Share** and copy the link.
 3. Paste that link (or raw `lat, lon` text) into the app for the start point,
    and optionally a different one for the end point.
-4. The app looks up Telstra coverage at each point using the Australian
-   government's public spatial data portal, which republishes Telstra's own
-   coverage submissions to the ACCC as a queryable layer (Telstra's own
-   coverage map API blocks direct/non-browser queries).
+4. The app checks each point in two stages:
+   - Telstra's modeled coverage polygon, from the Australian government's
+     public spatial data portal (which republishes Telstra's own ACCC
+     submissions — Telstra's own coverage map API blocks direct/non-browser
+     queries). This model is based on an **external car antenna**, not a
+     handheld phone, and ignores terrain — so it tends to overstate coverage
+     in valleys, gorges and hills.
+   - If the polygon says "covered", the app then finds nearby Telstra towers
+     and checks terrain **line of sight** to each one using SRTM elevation
+     data, to catch cases where a hill or valley wall actually blocks the
+     signal despite the modeled polygon.
 
-Coverage data is a modeled 2022 snapshot of *any* Telstra signal — it doesn't
-distinguish 3G/4G/5G or signal strength, so treat it as a rough planning aid,
-not a guarantee. Carry a PLB or satellite messenger in remote areas.
+A verdict of "no coverage" is reliable (the polygon is generous, so a miss
+there is a strong negative). A verdict of "likely" means the polygon says yes
+*and* a nearby tower has clear line of sight. A verdict of "blocked" means the
+polygon says yes but every nearby tower is terrain-shadowed — treat that as a
+probable no. The line-of-sight check is still an approximation (assumed 25m
+tower height, no Fresnel-zone clearance, no foliage/antenna data), so treat
+all of this as a planning aid, not a guarantee — carry a PLB or satellite
+messenger in remote areas.
 
 ## Setup
 
@@ -41,4 +53,7 @@ Opens at `http://localhost:8501`.
 
 - `app.py` — Streamlit UI
 - `location.py` — extracts `(lat, lon)` from a Google Maps link or raw text
-- `coverage.py` — queries the Telstra coverage layer for a given point
+- `coverage.py` — queries the modeled Telstra coverage polygon for a point
+- `towers.py` — looks up nearby Telstra tower sites
+- `terrain.py` — SRTM elevation profile + line-of-sight check between a point and a tower
+- `assess.py` — combines the above into a single verdict per point
